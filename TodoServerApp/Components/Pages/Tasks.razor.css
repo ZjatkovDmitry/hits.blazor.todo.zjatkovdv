@@ -1,0 +1,4 @@
+.card {
+    margin: 0.5rem;
+    min-width: min(20rem, calc(100% - 1rem));
+}
