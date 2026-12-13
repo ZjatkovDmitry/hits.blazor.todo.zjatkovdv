@@ -1,0 +1,91 @@
+@page "/tasks/add"
+@page "/tasks/{Id:int}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject IDataService data
+@inject NavigationManager navigate
+
+<PageTitle>@heading</PageTitle>
+
+@if (TaskItem == null)
+{
+    <h1>Задача не найдена</h1>
+    <a href="/">Вернуться к списку</a>
+}
+else
+{
+    <EditForm Model="TaskItem" FormName="TaskForm" OnValidSubmit="ValidSubmit">
+        <DataAnnotationsValidator />
+
+        <h1 class="h2">@heading</h1>
+
+        <div class="row m-2">
+            <label for="title" class="col-form-label col-sm-3">Заголовок</label>
+            <div class="col-sm-9">
+                <InputText id="title" @bind-Value="TaskItem.Title" class="form-control" />
+                <ValidationMessage For="() => TaskItem.Title" />
+            </div>
+        </div>
+
+        <div class="row m-2">
+            <label for="description" class="col-form-label col-sm-3">Описание</label>
+            <div class="col-sm-9">
+                <InputTextArea id="description" @bind-Value="TaskItem.Description" class="form-control" />
+                <ValidationMessage For="() => TaskItem.Description" />
+            </div>
+        </div>
+
+        <div class="row m-2">
+            <label for="finish" class="col-form-label col-sm-3">Дата окончания</label>
+            <div class="col-sm-9">
+                <InputDate id="finish" @bind-Value="TaskItem.FinishDate" class="form-control" />
+                <ValidationMessage For="() => TaskItem.FinishDate" />
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary m-2">Сохранить</button>
+            <a class="btn btn-primary m-2" href="/">Отмена</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    [SupplyParameterFromForm]
+    TaskItem? TaskItem { get; set; }
+
+    string heading => Id == null ? "Новая задача" : "Изменить задачу";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id is int id)
+        {
+            var task = await data.GetTaskAsync(id);
+            if (task == null)
+            {
+                TaskItem = null;
+                return;
+            }
+
+            TaskItem ??= task;
+            TaskItem.Id = id;
+        }
+        else
+        {
+            TaskItem ??= new();
+            TaskItem.Id = 0;
+        }
+    }
+
+    async Task ValidSubmit()
+    {
+        if (TaskItem == null)
+            return;
+
+        await data.SaveAsync(TaskItem);
+        navigate.NavigateTo("/");
+    }
+}
